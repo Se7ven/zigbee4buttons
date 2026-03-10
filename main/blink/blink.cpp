@@ -1,0 +1,130 @@
+#include "blink.h"
+
+#include <cstdio>
+#include <random>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/gpio.h"
+#include "esp_log.h"
+#include "led_strip.h"
+#include "sdkconfig.h"
+#include <ranges>
+#include <vector>
+
+#define BLINK_GPIO CONFIG_BLINK_GPIO
+
+#define TAG "led"
+
+#ifdef CONFIG_BLINK_LED_STRIP
+
+static led_strip_handle_t led_strip;
+void configure_led(void)
+{
+    /* LED strip initialization with the GPIO and pixels number*/
+    led_strip_config_t strip_config = {};
+    strip_config.strip_gpio_num = BLINK_GPIO;
+    strip_config.max_leds = 1; // at least one LED on board
+#if CONFIG_BLINK_LED_STRIP_BACKEND_RMT
+    led_strip_rmt_config_t rmt_config = {};
+    rmt_config.resolution_hz = 10 * 1000 * 1000; // 10MHz
+    rmt_config.flags.with_dma = false;
+
+    ESP_ERROR_CHECK(led_strip_new_rmt_device(&strip_config, &rmt_config, &led_strip));
+#elif CONFIG_BLINK_LED_STRIP_BACKEND_SPI
+    led_strip_spi_config_t spi_config = {};
+    spi_config.spi_bus = SPI2_HOST,
+    spi_config.flags.with_dma =true;
+
+    ESP_ERROR_CHECK(led_strip_new_spi_device(&strip_config, &spi_config, &led_strip));
+#else
+#error "unsupported LED strip backend"
+#endif
+    /* Set all LED off to clear all pixels */
+    led_strip_clear(led_strip);
+}
+
+void blink_led(void *pvParameters)
+{
+    while (true) {
+        // ESP_LOGI(TAG, "Turning the LED %s!", s_led_state == true ? "ON" : "OFF");
+        /* If the addressable LED is enabled */
+        // if (s_led_state) {
+        srand(time(NULL));
+        int colorIndex = (std::rand()%24);
+        // ESP_LOGI(TAG, "color index: %d", colorIndex);
+        int colorArray[3] = {0,0,0};
+
+        for (int i = 0; i < 3; ++i) {
+            colorArray[i] = colors[colorIndex][i];
+        }
+        /* Set the LED pixel using RGB from 0 (0%) to 255 (100%) for each color */
+        led_strip_set_pixel(led_strip, 0, colorArray[0], colorArray[1], colorArray[2]);
+        /* Refresh the strip to send data */
+        led_strip_refresh(led_strip);
+        // }
+        // else {
+        // /* Set all LED off to clear all pixels */
+        // led_strip_clear(led_strip);
+        // }
+        // s_led_state = !s_led_state;
+        vTaskDelay(CONFIG_BLINK_PERIOD / portTICK_PERIOD_MS);
+    }
+}
+
+void blink_red(void *pvParameters) {
+    while (true) {
+        if (s_led_state) {
+            led_strip_set_pixel(led_strip, 0, colors[4][0], colors[4][1], colors[4][2]);
+            led_strip_refresh(led_strip);
+        } else {
+            led_strip_clear(led_strip);
+        }
+        s_led_state = !s_led_state;
+        vTaskDelay(CONFIG_BLINK_PERIOD / portTICK_PERIOD_MS);
+    }
+}
+
+void blink_green(void *pvParameters) {
+    while (true) {
+        if (s_led_state) {
+            led_strip_set_pixel(led_strip, 0, colors[0][0], colors[0][1], colors[0][2]);
+            led_strip_refresh(led_strip);
+        } else {
+            led_strip_clear(led_strip);
+        }
+        s_led_state = !s_led_state;
+        vTaskDelay(CONFIG_BLINK_PERIOD / portTICK_PERIOD_MS);
+    }
+}
+
+
+#elif CONFIG_BLINK_LED_GPIO
+
+void configure_led(void)
+{
+    ESP_LOGI(TAG, "Example configured to blink GPIO LED!");
+    gpio_reset_pin(static_cast<gpio_num_t>(BLINK_GPIO));
+    /* Set the GPIO as a push/pull output */
+    gpio_set_direction(static_cast<gpio_num_t>(BLINK_GPIO), GPIO_MODE_OUTPUT);
+}
+void blink_led(void *pvParameters)
+{
+    /* Set the GPIO level according to the state (LOW or HIGH)*/
+    // ESP_LOGI(TAG, "Turning the LED %s!", s_led_state == true ? "ON" : "OFF");
+    while (true) {
+        gpio_set_level(static_cast<gpio_num_t>(BLINK_GPIO), s_led_state);
+    }
+}
+void blink_red(void *pvParameters)
+{
+    /* Set the GPIO level according to the state (LOW or HIGH)*/
+    // ESP_LOGI(TAG, "Turning the LED %s!", s_led_state == true ? "ON" : "OFF");
+    while (true) {
+        gpio_set_level(static_cast<gpio_num_t>(BLINK_GPIO), s_led_state);
+    }
+}
+
+
+#else
+#error "unsupported LED type"
+#endif

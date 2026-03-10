@@ -1,0 +1,79 @@
+# Build directories
+build/
+cmake-build-*/
+dist/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+*.cmake.in
+compile_commands.json
+
+# ESP-IDF specific
+sdkconfig.old
+dependencies.lock
+
+# Bootloader files
+bootloader.bin
+bootloader.elf
+bootloader.map
+
+# Partition table
+partition_table.bin
+
+# Application binaries
+*.bin
+*.elf
+*.map
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+*.egg-info/
+.pytest_cache/
+
+# IDE
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+*.log
+log/
+
+# Ninja
+.ninja_deps
+.ninja_log
+*.ninja
+
+# Flash arguments
+flash_*args*
+flasher_args.json
+
+# Other generated files
+*.d
+*.o
+*.a
+kconfigs*.in
+ldgen_libraries*
+project_description.json
+x509_crt_bundle.S
+*.timestamp
+config.env
+gdbinit
+./cmake-build-debug
+./managed_components
